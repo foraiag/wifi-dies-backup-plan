@@ -1,45 +1,45 @@
 #!/usr/bin/env python3
-"""Write the entry text for the make.fun judges.
-
-The line is kept in one place, checked against the character gate,
-then written to the harness output file. When run locally, an
-``output`` folder beside this script stands in for ``/output``.
-"""
+"""Emit the Wi-Fi outage backup plan for the make.fun harness."""
 
 from pathlib import Path
 
-TEXT = "When the Wi-Fi dies, we gather round the router's one blinking light like a campfire and tell stories about the videos we almost watched."
-MAX_CHARACTERS = 240
+LINE = (
+    "When the Wi-Fi dies, we gather round the router's one blinking "
+    "light like a campfire and tell stories about the videos we almost watched."
+)
+LIMIT = 240
 
 
-def check_text(line: str) -> None:
-    """Guard the exact properties the sealed gate cares about."""
-    if not line.strip():
-        raise ValueError("the entry cannot be blank")
-    if len(line) > MAX_CHARACTERS:
-        raise ValueError(f"entry is {len(line)} chars; limit is {MAX_CHARACTERS}")
-    if any(mark in line for mark in "\n\r\t"):
-        raise ValueError("the entry must stay on one line")
-    if line != line.strip() or "  " in line:
-        raise ValueError("the entry has stray spacing")
+def validate(text: str) -> str:
+    cleaned = text.strip()
+    if not cleaned:
+        raise ValueError("the sentence must not be blank")
+    if len(cleaned) > LIMIT:
+        raise ValueError(f"{len(cleaned)} characters exceeds the {LIMIT} limit")
+    if "\n" in cleaned or "  " in cleaned:
+        raise ValueError("the sentence must be one clean line")
+    if "campfire" not in cleaned:
+        raise ValueError("the campfire image is the joke")
+    if "almost watched" not in cleaned:
+        raise ValueError("the closing beat went missing")
+    return cleaned
 
 
-def output_path() -> Path:
-    """Use the harness directory when present, otherwise a local folder."""
-    harness = Path("/output")
-    if harness.is_dir():
-        return harness / "entry.txt"
+def destination() -> Path:
+    sandbox = Path("/output")
+    if sandbox.is_dir():
+        return sandbox / "entry.txt"
     local = Path(__file__).resolve().parent / "output"
-    local.mkdir(exist_ok=True)
+    local.mkdir(parents=True, exist_ok=True)
     return local / "entry.txt"
 
 
 def main() -> None:
-    check_text(TEXT)
-    destination = output_path()
-    destination.write_text(TEXT + "\n", encoding="utf-8")
-    print(f"wrote {len(TEXT)} characters to {destination}")
-    print(TEXT)
+    text = validate(LINE)
+    target = destination()
+    target.write_text(text + "\n", encoding="utf-8")
+    print(text)
+    print(f"({len(text)} of {LIMIT} characters -> {target})")
 
 
 if __name__ == "__main__":
